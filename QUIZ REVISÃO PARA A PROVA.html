@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Gamificado de Arte - 6º Ano</title>
+  <style>
+    :root{
+      --bg1:#fff6d6;
+      --bg2:#ffe7f0;
+      --bg3:#e3f4ff;
+      --card:#ffffff;
+      --text:#24324a;
+      --accent:#6a5cff;
+      --accent2:#ff8a00;
+      --ok:#17b26a;
+      --bad:#e5484d;
+      --gold:#f5c542;
+      --silver:#b8c4d6;
+      --bronze:#cd7f32;
+      --shadow:0 14px 35px rgba(44,62,80,.14);
+      --radius:22px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+      color:var(--text);
+      background: linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    .wrap{
+      max-width:950px;
+      margin:0 auto;
+      padding:24px 16px 60px;
+      position:relative;
+    }
+
+    .floating{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:0;
+    }
+    .bubble{
+      position:absolute;
+      width:16px;height:16px;
+      border-radius:50%;
+      opacity:.18;
+      animation: drift linear infinite;
+    }
+    @keyframes drift{
+      from{transform:translateY(110vh) scale(.8)}
+      to{transform:translateY(-15vh) scale(1.3)}
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:24px;
+      position:relative;
+      z-index:1;
+    }
+
+    .hero{
+      text-align:center;
+      margin-bottom:18px;
+      background: linear-gradient(135deg, rgba(106,92,255,.16), rgba(255,138,0,.16));
+      border:3px dashed rgba(106,92,255,.22);
+    }
+
+    h1{
+      margin:0 0 10px;
+      font-size:clamp(1.8rem, 4vw, 2.8rem);
+    }
+    .subtitle{
+      font-size:1.05rem;
+      line-height:1.5;
+      margin:0 auto 16px;
+      max-width:720px;
+    }
+
+    .pill-row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:center;
+      margin-top:12px;
+    }
+    .pill{
+      background:#fff;
+      border:2px solid rgba(106,92,255,.16);
+      border-radius:999px;
+      padding:8px 14px;
+      font-weight:700;
+      font-size:.95rem;
+    }
+
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .btn{
+      appearance:none;
+      border:none;
+      border-radius:16px;
+      padding:14px 18px;
+      font-weight:800;
+      font-size:1rem;
+      cursor:pointer;
+      transition:transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+      box-shadow:0 10px 20px rgba(0,0,0,.08);
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn:active{transform:translateY(1px)}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),#8b7dff); color:#fff}
+    .btn-secondary{background:linear-gradient(135deg,var(--accent2),#ffb347); color:#fff}
+    .btn-ghost{background:#eef2ff; color:var(--accent)}
+    .btn[disabled]{opacity:.5; cursor:not-allowed}
+
+    .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+
+    .status-grid{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(120px, 1fr));
+      gap:12px;
+      width:100%;
+    }
+    .mini{
+      background:#f8fbff;
+      border:2px solid #eef2ff;
+      border-radius:18px;
+      padding:12px;
+      text-align:center;
+    }
+    .mini strong{display:block; font-size:1.15rem; margin-top:4px}
+
+    .progress-wrap{
+      margin:18px 0 20px;
+    }
+    .progress-label{
+      display:flex;
+      justify-content:space-between;
+      font-weight:700;
+      margin-bottom:8px;
+    }
+    .progress{
+      height:18px;
+      background:#edf2f7;
+      border-radius:999px;
+      overflow:hidden;
+      position:relative;
+    }
+    .progress > span{
+      display:block;
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      border-radius:999px;
+      transition:width .4s ease;
+    }
+
+    .question-card{
+      background:linear-gradient(180deg,#ffffff,#fcfcff);
+      border:2px solid #eef2ff;
+      border-radius:24px;
+      padding:20px;
+    }
+    .question-tag{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:999px;
+      background:#f4f0ff;
+      color:var(--accent);
+      font-weight:800;
+      margin-bottom:12px;
+      font-size:.92rem;
+    }
+    .question-title{
+      font-size:1.2rem;
+      line-height:1.5;
+      margin:0 0 18px;
+    }
+
+    .answers{
+      display:grid;
+      gap:12px;
+    }
+    .answer{
+      width:100%;
+      text-align:left;
+      background:#fff;
+      border:2px solid #e8edff;
+      border-radius:18px;
+      padding:14px 16px;
+      cursor:pointer;
+      font-size:1rem;
+      transition:all .18s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .answer:hover{border-color:#cfc5ff; transform:translateY(-1px)}
+    .answer.correct{border-color:var(--ok); background:#eafbf3; animation:pulseOk .4s ease}
+    .answer.wrong{border-color:var(--bad); background:#fff0f1; animation:shake .35s ease}
+    .answer.dim{opacity:.75}
+    @keyframes shake{
+      0%,100%{transform:translateX(0)}
+      25%{transform:translateX(-5px)}
+      75%{transform:translateX(5px)}
+    }
+    @keyframes pulseOk{
+      0%{transform:scale(1)}
+      50%{transform:scale(1.02)}
+      100%{transform:scale(1)}
+    }
+
+    .feedback{
+      margin-top:16px;
+      padding:14px 16px;
+      border-radius:18px;
+      font-size:1rem;
+      line-height:1.5;
+      display:none;
+    }
+    .feedback.show{display:block}
+    .feedback.ok{background:#eafbf3; border:2px solid rgba(23,178,106,.25)}
+    .feedback.bad{background:#fff0f1; border:2px solid rgba(229,72,77,.22)}
+
+    .actions{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      margin-top:18px;
+      flex-wrap:wrap;
+    }
+
+    .medal-showcase{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+      margin-top:16px;
+    }
+    .medal{
+      border-radius:22px;
+      padding:18px 12px;
+      text-align:center;
+      color:#23324d;
+      border:2px solid rgba(0,0,0,.06);
+      background:#fff;
+    }
+    .medal .emoji{font-size:2rem; display:block; margin-bottom:8px}
+    .medal.gold{background:linear-gradient(180deg,#fff6cc,#ffe08a)}
+    .medal.silver{background:linear-gradient(180deg,#f8fbff,#d9e2ef)}
+    .medal.bronze{background:linear-gradient(180deg,#ffe8d7,#d9a170)}
+
+    .results-head{
+      text-align:center;
+      margin-bottom:18px;
+    }
+    .big-score{
+      font-size:clamp(2.2rem, 8vw, 4rem);
+      font-weight:900;
+      margin:8px 0;
+      color:var(--accent);
+    }
+
+    .rank-box, .review-box, .badges-box{
+      margin-top:16px;
+      border-radius:22px;
+      padding:18px;
+      background:#fbfcff;
+      border:2px solid #edf1ff;
+    }
+
+    .rank-list{
+      display:grid;
+      gap:10px;
+      margin-top:10px;
+    }
+    .rank-item{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:12px 14px;
+      border-radius:16px;
+      background:#fff;
+      border:2px solid #eef2ff;
+    }
+    .rank-item.you{border-color:#cfc5ff; background:#f6f3ff}
+
+    .badge-list{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:10px;
+    }
+    .badge{
+      padding:10px 14px;
+      border-radius:999px;
+      font-weight:800;
+      background:#fff;
+      border:2px solid #e7ecff;
+    }
+
+    .stars{
+      font-size:1.5rem;
+      letter-spacing:4px;
+      margin-top:8px;
+    }
+
+    .sparkle, .confetti{
+      position:fixed;
+      top:-20px;
+      pointer-events:none;
+      z-index:20;
+      animation:fall linear forwards;
+    }
+    .sparkle{font-size:20px}
+    .confetti{
+      width:10px;height:16px;border-radius:4px;
+    }
+    @keyframes fall{
+      to{transform:translateY(110vh) rotate(560deg); opacity:.95}
+    }
+
+    .tip{
+      margin-top:14px;
+      font-size:.98rem;
+      line-height:1.5;
+    }
+
+    @media (max-width:700px){
+      .status-grid{grid-template-columns:repeat(2,1fr)}
+      .medal-showcase{grid-template-columns:1fr}
+      .actions .btn{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="floating" id="floatingBg"></div>
+  <div class="wrap">
+    <section class="card hero panel active" id="startPanel">
+      <h1>🎨 Quiz Gamificado de Arte</h1>
+      <p class="subtitle">
+        Estude brincando para a prova de Arte do 6º ano. Responda, ganhe medalhas, descubra seu ranking e veja o que revisar.
+      </p>
+      <div class="pill-row">
+        <span class="pill">🗿 Pré-história</span>
+        <span class="pill">🎨 Comunicação visual</span>
+        <span class="pill">📖 Griots e Griottes</span>
+        <span class="pill">🏅 Medalhas e ranking</span>
+      </div>
+
+      <div class="medal-showcase">
+        <div class="medal gold"><span class="emoji">🥇</span><strong>Medalha de Ouro</strong><div>Excelente domínio do conteúdo</div></div>
+        <div class="medal silver"><span class="emoji">🥈</span><strong>Medalha de Prata</strong><div>Bom desempenho e boa revisão</div></div>
+        <div class="medal bronze"><span class="emoji">🥉</span><strong>Medalha de Bronze</strong><div>Continue treinando e você evolui</div></div>
+      </div>
+
+      <div class="tip"><strong>Lembrete:</strong> fique calmo, leia com atenção e confie no que você aprendeu.</div>
+
+      <div class="actions" style="justify-content:center; margin-top:24px;">
+        <button class="btn btn-primary" id="startBtn">Começar o desafio</button>
+      </div>
+    </section>
+
+    <section class="card panel" id="quizPanel">
+      <div class="topbar">
+        <div class="status-grid">
+          <div class="mini">Questão<strong id="miniQuestion">1/12</strong></div>
+          <div class="mini">Pontos<strong id="miniPoints">0</strong></div>
+          <div class="mini">Acertos<strong id="miniHits">0</strong></div>
+          <div class="mini">Medalha<strong id="miniMedal">—</strong></div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Seu avanço</span><span id="progressText">0%</span></div>
+        <div class="progress"><span id="progressBar"></span></div>
+      </div>
+
+      <div class="question-card">
+        <div class="question-tag" id="questionTag">Tema</div>
+        <h2 class="question-title" id="questionTitle"></h2>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="actions">
+          <button class="btn btn-ghost" id="restartBtn">Reiniciar</button>
+          <button class="btn btn-secondary" id="nextBtn" disabled>Próxima</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card panel" id="resultPanel">
+      <div class="results-head">
+        <h2>🏁 Fim do desafio!</h2>
+        <div class="big-score" id="finalScore">0/12</div>
+        <div id="finalMessage"></div>
+        <div class="stars" id="starLine"></div>
+      </div>
+
+      <div class="rank-box">
+        <strong>Seu ranking de desempenho</strong>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+
+      <div class="badges-box">
+        <strong>Medalhas e conquistas</strong>
+        <div class="badge-list" id="badgeList"></div>
+      </div>
+
+      <div class="review-box">
+        <strong>O que revisar</strong>
+        <div id="reviewContent" class="tip"></div>
+      </div>
+
+      <div class="actions" style="margin-top:22px;">
+        <button class="btn btn-primary" id="playAgainBtn">Jogar novamente</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        topic: 'Pré-história',
+        q: 'Qual alternativa explica corretamente a diferença entre nômade e sedentário?',
+        options: [
+          'Nômade vive sempre no mesmo lugar; sedentário vive mudando.',
+          'Nômade se desloca de um lugar para outro; sedentário passa a viver de forma fixa.',
+          'Nômade mora em cavernas; sedentário mora em castelos.',
+          'Nômade é artista; sedentário é agricultor.'
+        ],
+        answer: 1,
+        explain: 'Nômades mudavam de lugar com frequência. Sedentários passaram a se fixar em um local, o que favoreceu agricultura e moradia estável.'
+      },
+      {
+        topic: 'Pré-história',
+        q: 'A pintura rupestre era feita principalmente em:',
+        options: ['Paredes de cavernas e rochas', 'Papel e tela', 'Vidro colorido', 'Madeira polida'],
+        answer: 0,
+        explain: 'As pinturas rupestres eram registradas em cavernas e superfícies rochosas, geralmente ligadas à caça, rituais e comunicação.'
+      },
+      {
+        topic: 'Pré-história',
+        q: 'Quando estudamos esculturas pré-históricas, muitas vezes encontramos figuras ligadas à fertilidade. Um exemplo famoso é:',
+        options: ['Mona Lisa', 'Vênus de Willendorf', 'O Pensador', 'David'],
+        answer: 1,
+        explain: 'A Vênus de Willendorf é uma pequena escultura pré-histórica associada à fertilidade.'
+      },
+      {
+        topic: 'Pré-história',
+        q: 'Arquitetura monolítica está relacionada a:',
+        options: ['Prédios modernos de vidro', 'Construções feitas com grandes blocos de pedra', 'Desenhos em papel', 'Esculturas em argila escolar'],
+        answer: 1,
+        explain: 'A arquitetura monolítica envolve estruturas em pedra, como monumentos megalíticos.'
+      },
+      {
+        topic: 'Comunicação visual',
+        q: 'Uma placa com símbolo de banheiro masculino e feminino é um exemplo de comunicação:',
+        options: ['Verbal', 'Não verbal', 'Apenas sonora', 'Somente literária'],
+        answer: 1,
+        explain: 'Ela comunica por imagens e símbolos, sem depender de texto.'
+      },
+      {
+        topic: 'Comunicação visual',
+        q: 'Quais são as cores primárias estudadas em Arte?',
+        options: ['Azul, verde e roxo', 'Vermelho, azul e amarelo', 'Preto, branco e cinza', 'Laranja, verde e violeta'],
+        answer: 1,
+        explain: 'As cores primárias são vermelho, azul e amarelo.'
+      },
+      {
+        topic: 'Comunicação visual',
+        q: 'Azul e verde, em geral, são associadas a quais sensações e grupo de cores?',
+        options: ['Calor e cores quentes', 'Energia e cores quentes', 'Calma e cores frias', 'Raiva e cores complementares'],
+        answer: 2,
+        explain: 'Azul e verde costumam transmitir calma e pertencem ao grupo das cores frias.'
+      },
+      {
+        topic: 'Comunicação visual',
+        q: 'Textura em Arte é:',
+        options: ['O tamanho da obra', 'A sensação visual ou tátil de uma superfície', 'A moldura do desenho', 'O nome das cores usadas'],
+        answer: 1,
+        explain: 'Textura é a aparência ou sensação de uma superfície, como liso, áspero, rugoso ou macio.'
+      },
+      {
+        topic: 'Comunicação visual',
+        q: 'A perspectiva com um ponto de fuga ajuda o artista a criar:',
+        options: ['Som', 'Movimento real', 'Profundidade e sensação de espaço', 'Cheiro e textura'],
+        answer: 2,
+        explain: 'O ponto de fuga cria a ilusão de profundidade em uma imagem bidimensional.'
+      },
+      {
+        topic: 'Griots/Griottes',
+        q: 'Os griots e griottes são conhecidos principalmente como:',
+        options: ['Pintores de parede', 'Contadores de histórias e guardiões da memória cultural', 'Escultores da Pré-história', 'Arquitetos monolíticos'],
+        answer: 1,
+        explain: 'Os griots preservam e transmitem histórias, genealogias e saberes por meio da oralidade.'
+      },
+      {
+        topic: 'Griots/Griottes',
+        q: 'Qual dessas linguagens pode ser relacionada ao modo de expressão dos griots?',
+        options: ['Rap e cordel', 'Apenas matemática', 'Somente pintura abstrata', 'Arquitetura grega'],
+        answer: 0,
+        explain: 'Rap e cordel também usam ritmo, oralidade, rima e narrativa, aproximando-se dessa tradição.'
+      },
+      {
+        topic: 'Revisão prática',
+        q: 'Um artista usou linhas suaves, formas orgânicas e apenas tons de azul para criar um cartaz. Essa escolha é um exemplo de combinação:',
+        options: ['Complementar', 'Monocromática', 'Apenas verbal', 'Escultórica'],
+        answer: 1,
+        explain: 'Quando se usam variações de uma mesma cor, a combinação é monocromática.'
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let hits = 0;
+    let answered = false;
+    const wrongTopics = new Set();
+    const earnedBadges = [];
+
+    const startPanel = document.getElementById('startPanel');
+    const quizPanel = document.getElementById('quizPanel');
+    const resultPanel = document.getElementById('resultPanel');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const questionTag = document.getElementById('questionTag');
+    const questionTitle = document.getElementById('questionTitle');
+    const answersEl = document.getElementById('answers');
+    const feedbackEl = document.getElementById('feedback');
+
+    const miniQuestion = document.getElementById('miniQuestion');
+    const miniPoints = document.getElementById('miniPoints');
+    const miniHits = document.getElementById('miniHits');
+    const miniMedal = document.getElementById('miniMedal');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+
+    const finalScore = document.getElementById('finalScore');
+    const finalMessage = document.getElementById('finalMessage');
+    const reviewContent = document.getElementById('reviewContent');
+    const badgeList = document.getElementById('badgeList');
+    const rankList = document.getElementById('rankList');
+    const starLine = document.getElementById('starLine');
+
+    function showPanel(panel){
+      [startPanel, quizPanel, resultPanel].forEach(p => p.classList.remove('active'));
+      panel.classList.add('active');
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function shuffle(arr){
+      const clone = [...arr];
+      for(let i=clone.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [clone[i], clone[j]] = [clone[j], clone[i]];
+      }
+      return clone;
+    }
+
+    function getMedalByRate(rate){
+      if(rate >= 0.85) return '🥇 Ouro';
+      if(rate >= 0.65) return '🥈 Prata';
+      if(rate >= 0.45) return '🥉 Bronze';
+      return '⭐ Treino';
+    }
+
+    function renderQuestion(){
+      answered = false;
+      nextBtn.disabled = true;
+      feedbackEl.className = 'feedback';
+      feedbackEl.innerHTML = '';
+
+      const item = questions[current];
+      questionTag.textContent = item.topic;
+      questionTitle.textContent = item.q;
+      answersEl.innerHTML = '';
+
+      item.options.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'answer';
+        btn.innerHTML = `<strong>${String.fromCharCode(65 + index)}.</strong> ${opt}`;
+        btn.addEventListener('click', () => choose(index, btn));
+        answersEl.appendChild(btn);
+      });
+
+      updateStatus();
+    }
+
+    function choose(index, btn){
+      if(answered) return;
+      answered = true;
+      const item = questions[current];
+      const all = [...document.querySelectorAll('.answer')];
+      all.forEach(a => a.classList.add('dim'));
+
+      if(index === item.answer){
+        btn.classList.remove('dim');
+        btn.classList.add('correct');
+        score += 10;
+        hits += 1;
+        feedbackEl.className = 'feedback show ok';
+        feedbackEl.innerHTML = `✅ <strong>Muito bem!</strong> ${item.explain}`;
+        launchConfetti();
+      } else {
+        btn.classList.remove('dim');
+        btn.classList.add('wrong');
+        all[item.answer].classList.remove('dim');
+        all[item.answer].classList.add('correct');
+        feedbackEl.className = 'feedback show bad';
+        feedbackEl.innerHTML = `❌ <strong>Quase!</strong> ${item.explain}`;
+        wrongTopics.add(item.topic);
+        launchErrorSparkles();
+      }
+
+      nextBtn.disabled = false;
+      updateStatus();
+    }
+
+    function updateStatus(){
+      miniQuestion.textContent = `${current + 1}/${questions.length}`;
+      miniPoints.textContent = score;
+      miniHits.textContent = hits;
+      miniMedal.textContent = getMedalByRate(score / (questions.length * 10));
+      const pct = Math.round((current / questions.length) * 100);
+      progressBar.style.width = `${pct}%`;
+      progressText.textContent = `${pct}%`;
+    }
+
+    function nextQuestion(){
+      if(current < questions.length - 1){
+        current += 1;
+        renderQuestion();
+      } else {
+        progressBar.style.width = '100%';
+        progressText.textContent = '100%';
+        finishGame();
+      }
+    }
+
+    function finishGame(){
+      const rate = hits / questions.length;
+      finalScore.textContent = `${hits}/${questions.length}`;
+
+      let message = '';
+      let stars = '';
+      earnedBadges.length = 0;
+
+      if(rate === 1){
+        message = 'Perfeito! Você mostrou excelente domínio do conteúdo.';
+        stars = '⭐⭐⭐⭐⭐';
+        earnedBadges.push('👑 Mestre da Arte', '🧠 Memória afiada', '🎯 Acertou tudo');
+      } else if(rate >= 0.85){
+        message = 'Excelente resultado! Você está muito bem preparado.';
+        stars = '⭐⭐⭐⭐⭐';
+        earnedBadges.push('🥇 Medalha de Ouro', '🎨 Craque da revisão');
+      } else if(rate >= 0.65){
+        message = 'Muito bom! Você aprendeu bastante e está no caminho certo.';
+        stars = '⭐⭐⭐⭐';
+        earnedBadges.push('🥈 Medalha de Prata', '📚 Bom revisor');
+      } else if(rate >= 0.45){
+        message = 'Bom esforço! Revise alguns pontos e tente novamente.';
+        stars = '⭐⭐⭐';
+        earnedBadges.push('🥉 Medalha de Bronze', '💪 Persistência');
+      } else {
+        message = 'Continue treinando. Cada tentativa ajuda você a aprender mais.';
+        stars = '⭐⭐';
+        earnedBadges.push('⭐ Coragem para aprender');
+      }
+
+      if(!wrongTopics.has('Pré-história')) earnedBadges.push('🗿 Guardião da Pré-história');
+      if(!wrongTopics.has('Comunicação visual')) earnedBadges.push('🎨 Olhar atento');
+      if(!wrongTopics.has('Griots/Griottes')) earnedBadges.push('📖 Voz da memória');
+      if(hits >= 8) earnedBadges.push('🔥 Bom ritmo de estudo');
+
+      finalMessage.textContent = message;
+      starLine.textContent = stars;
+
+      badgeList.innerHTML = '';
+      [...new Set(earnedBadges)].forEach(b => {
+        const span = document.createElement('span');
+        span.className = 'badge';
+        span.textContent = b;
+        badgeList.appendChild(span);
+      });
+
+      const rankings = [
+        {name:'Nível Lendário', min:11, desc:'Domínio excelente do conteúdo'},
+        {name:'Nível Avançado', min:9, desc:'Ótima preparação para a prova'},
+        {name:'Nível Intermediário', min:7, desc:'Boa base, mas ainda vale revisar'},
+        {name:'Nível Em Treino', min:0, desc:'Hora de revisar com calma e tentar de novo'}
+      ];
+      rankList.innerHTML = '';
+      rankings.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'rank-item' + ((hits >= r.min && (rankings.findIndex(x=>x===r)===0 || hits < rankings[rankings.findIndex(x=>x===r)-1].min)) ? ' you' : '');
+        div.innerHTML = `<div><strong>${r.name}</strong><div>${r.desc}</div></div><div>${r.min === 0 ? '0+' : r.min + '+'} acertos</div>`;
+        rankList.appendChild(div);
+      });
+
+      if(wrongTopics.size === 0){
+        reviewContent.innerHTML = 'Você foi muito bem em todos os temas. Faça mais uma rodada para fixar ainda mais o conteúdo.';
+      } else {
+        const map = {
+          'Pré-história':'revise nômade e sedentário, pintura rupestre, escultura e arquitetura monolítica.',
+          'Comunicação visual':'revise comunicação verbal e não verbal, cores, textura, volume e perspectiva.',
+          'Griots/Griottes':'revise quem são os griots, oralidade, memória cultural e relação com cordel, blues e rap.',
+          'Revisão prática':'revise combinações de cores e leitura de imagens.'
+        };
+        reviewContent.innerHTML = [...wrongTopics].map(t => `• <strong>${t}:</strong> ${map[t] || 'revise este tema com atenção.'}`).join('<br>');
+      }
+
+      launchMegaConfetti();
+      showPanel(resultPanel);
+    }
+
+    function resetGame(){
+      current = 0;
+      score = 0;
+      hits = 0;
+      answered = false;
+      wrongTopics.clear();
+      const mixed = shuffle(questions);
+      questions.length = 0;
+      mixed.forEach(q => questions.push(q));
+      renderQuestion();
+      showPanel(quizPanel);
+    }
+
+    function launchConfetti(){
+      for(let i=0;i<18;i++){
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = ['#6a5cff','#ff8a00','#17b26a','#f5c542','#ff5fa2'][Math.floor(Math.random()*5)];
+        el.style.animationDuration = (1.8 + Math.random()*1.3) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3400);
+      }
+    }
+
+    function launchMegaConfetti(){
+      for(let i=0;i<55;i++){
+        const useEmoji = Math.random() > .6;
+        const el = document.createElement('div');
+        if(useEmoji){
+          el.className = 'sparkle';
+          el.textContent = ['✨','⭐','🎉','🎨','🏅'][Math.floor(Math.random()*5)];
+        } else {
+          el.className = 'confetti';
+          el.style.background = ['#6a5cff','#ff8a00','#17b26a','#f5c542','#ff5fa2','#38bdf8'][Math.floor(Math.random()*6)];
+        }
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.animationDuration = (2.3 + Math.random()*2.2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+      }
+    }
+
+    function launchErrorSparkles(){
+      for(let i=0;i<8;i++){
+        const el = document.createElement('div');
+        el.className = 'sparkle';
+        el.textContent = ['❗','💡','🔎'][Math.floor(Math.random()*3)];
+        el.style.left = (20 + Math.random()*60) + 'vw';
+        el.style.animationDuration = (1.4 + Math.random()*1) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+    }
+
+    function buildFloatingBg(){
+      const bg = document.getElementById('floatingBg');
+      for(let i=0;i<18;i++){
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.style.left = Math.random() * 100 + 'vw';
+        b.style.animationDuration = (12 + Math.random()*18) + 's';
+        b.style.animationDelay = (Math.random()*-20) + 's';
+        b.style.background = ['#6a5cff','#ff8a00','#38bdf8','#17b26a','#ff5fa2'][Math.floor(Math.random()*5)];
+        const size = 12 + Math.random()*24;
+        b.style.width = size + 'px';
+        b.style.height = size + 'px';
+        bg.appendChild(b);
+      }
+    }
+
+    startBtn.addEventListener('click', resetGame);
+    restartBtn.addEventListener('click', resetGame);
+    playAgainBtn.addEventListener('click', resetGame);
+    nextBtn.addEventListener('click', nextQuestion);
+
+    buildFloatingBg();
+  </script>
+</body>
+</html>
